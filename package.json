@@ -1,0 +1,16 @@
+{
+  "name": "logoland-mazes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node tests/check.js"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "jspdf": "^4.2.1",
+    "lucide": "^1.98.0",
+    "prettier": "^3.10.3"
+  }
+}
