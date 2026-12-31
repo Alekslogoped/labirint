@@ -72,8 +72,8 @@ export const art = names.map((name, id) => ({
     'космос сатурн',
     'море',
   ][id],
-  file: id + '.svg',
-  outline: id + '-line.svg',
+  file: id < 12 ? 'hero-' + id + '.png' : id + '.svg',
+  outline: id < 12 ? 'hero-' + id + '-line.png' : id + '-line.svg',
   anchor: [0.5, 0.5],
   pair: id < 12 ? id + 12 : null,
 }))

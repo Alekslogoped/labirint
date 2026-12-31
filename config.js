@@ -1,6 +1,6 @@
 window.LOGOLAND = {
   brand: 'ЛогоЛенд',
-  logo: '',
+  logo: 'assets/logoland.svg',
   publicUrl: '',
   hideHeader: false,
 }

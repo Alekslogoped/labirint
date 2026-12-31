@@ -11,6 +11,7 @@ export const defaults = () =>
   generate(
     {
       version: 1,
+      land: true,
       title: 'Помоги ёжику найти грибок',
       instruction: 'Проведи дорожку от ёжика до грибка',
       shape: 0,
@@ -70,6 +71,8 @@ export async function validate(p, link = false) {
   if (!p || typeof p !== 'object' || p.version !== 1 || p.algorithm !== 1)
     fail()
   const base = defaults()
+  // Проекты первой версии не содержали настройку листа.
+  if (!Object.hasOwn(p, 'land')) p = { ...p, land: true }
   for (const k of Object.keys(p)) if (!Object.hasOwn(base, k)) fail()
   for (const [key, v] of Object.entries(base))
     if (

@@ -12,7 +12,8 @@ import {
 } from './shared.js'
 import { encode, personal } from './project.js'
 import { inspect } from './maze.js'
-import { render, lines } from './render.js'
+import { render, lines, pageBrand, paperSize } from './render.js'
+import { art } from './catalog.js'
 function download(data, name, type) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(
@@ -51,8 +52,8 @@ const font = () => resource('fonts/nunito.woff')
 const safeJSON = (data) => JSON.stringify(data).replaceAll('<', '\\u003c')
 async function standalone(p) {
   const [css, script, face, license, icons] = await Promise.all([
-    fetch('styles.css').then((r) => r.text()),
-    fetch('child.js').then((r) => r.text()),
+    fetch('styles.css?v=2').then((r) => r.text()),
+    fetch('child.js?v=2').then((r) => r.text()),
     font(),
     fetch('fonts/OFL.txt').then((r) => r.text()),
     fetch('fonts/LUCIDE.txt').then((r) => r.text()),
@@ -61,16 +62,22 @@ async function standalone(p) {
   const names = new Set(
     [...render(p).html.matchAll(/href="assets\/([^"]+)"/g)].map((m) => m[1]),
   )
+  // The standalone game carries its own brand, independent of the site.
+  if (config.logo?.startsWith('assets/')) names.delete(config.logo.slice(7))
   if (p.bg >= 0 && !p.bw) {
     names.add('scene' + p.bg + '.svg')
     names.add('scene' + p.bg + '-tall.svg')
   }
   for (const c of p.cards)
     for (const v of [c.pic, c.other])
-      if (typeof v === 'number' && v >= 0) names.add(v + '.svg')
+      if (typeof v === 'number' && v >= 0) names.add(art[v].file)
   await Promise.all(
     [...names].map(async (n) => (files[n] = await resource('assets/' + n))),
   )
+  const offlineConfig = {
+    brand: config.brand,
+    logo: config.logo ? await resource(config.logo) : '',
+  }
   const file =
     '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
     esc(p.title) +
@@ -78,6 +85,8 @@ async function standalone(p) {
     css.replace('./fonts/nunito.woff', face) +
     '</style></head><body><script>window.MAZE_FILES=' +
     safeJSON(files) +
+    ';window.LOGOLAND=' +
+    safeJSON(offlineConfig) +
     ';window.MAZE_PROJECT=' +
     safeJSON(p) +
     ';<\/script><script>' +
@@ -89,8 +98,10 @@ async function standalone(p) {
   download(file, 'Игра-ЛогоЛенд.html', 'text/html')
 }
 function taskPages(p, W, H, o) {
+  const logo = pageBrand(W, H, o.style === 2)
+  const top = logo.inset + logo.height + 22
   let pages = [],
-    y = 118,
+    y = top,
     rows = '',
     no = 0
   if (!p.task) return []
@@ -100,16 +111,17 @@ function taskPages(p, W, H, o) {
   const text = (x, y, v, s = 24) =>
     `<text x="${x}" y="${y}" fill="#22344a" font-size="${s}" font-weight="700" text-anchor="start">${esc(v)}</text>`
   function finish() {
-    const contents = text(76, 96, 'Задания', 32) + rows
+    const contents =
+      text(logo.inset + logo.width + 32, logo.inset + 68, 'Задания', 38) + rows
     pages.push({
-      html: wrap(base + contents),
+      html: wrap(base + contents + logo.html),
       base: wrap(base),
-      front: wrap(''),
+      front: wrap(logo.html),
       vector: wrap(contents),
       W,
       H,
     })
-    y = 118
+    y = top
     rows = ''
   }
   for (const c of p.cards) {
@@ -132,8 +144,7 @@ function taskPages(p, W, H, o) {
   return pages
 }
 function compose(p, o) {
-  const W = 1200,
-    H = Math.round(W * (o.land ? 210 / 297 : 297 / 210))
+  const { W, H } = paperSize(o.land)
   const opt = { ...o, print: true, W, H }
   return [
     render(p, opt),
@@ -229,12 +240,13 @@ function settings(p, type, save) {
     'Лист А4',
     `<div class="exportgrid"><div id="opts">
  <label>Название задания<input id="etitle" type="text" maxlength="120" value="${esc(p.title)}"></label><label>Инструкция<textarea id="einstruction" rows="2" maxlength="250">${esc(p.instruction)}</textarea></label>
- <label>Ориентация<select id="land"><option>Книжная</option><option>Альбомная</option></select></label><label>Оформление<select id="style"><option>Цветной с фоном</option><option>Экономный</option><option>Чёрно-белый</option></select></label>
+ <label>Ориентация А4<select id="land"><option>Вертикально (книжная)</option><option>Горизонтально (альбомная)</option></select></label><label>Оформление<select id="style"><option>Цветной с фоном</option><option>Экономный</option><option>Чёрно-белый</option></select></label>
  ${png ? '<label>Качество<select id="quality"><option>Для печати · 300 dpi</option><option>Для экрана</option></select></label>' : ''}
  ${check('name', 'Строка для имени')}${check('date', 'Дата')}${p.task ? check('numbers', 'Номера заданий', true) : ''}${check('answer', 'Добавить лист с решением')}${warning(p)}</div>
  <div id="sheets"></div></div><div id="error"></div>${btn('getfile', label, printing ? 'Printer' : 'Download', 'primary')}`,
     'export',
   )
+  $('#land').selectedIndex = Number(p.land ?? true)
   if (p.bw) $('#style').selectedIndex = 2
   let pages, o, texts
   function preview() {
@@ -246,7 +258,11 @@ function settings(p, type, save) {
       date: $('#date').checked,
       numbers: $('#numbers')?.checked,
     }
-    texts = { title: $('#etitle').value, instruction: $('#einstruction').value }
+    texts = {
+      title: $('#etitle').value,
+      instruction: $('#einstruction').value,
+      land: o.land,
+    }
     pages = compose({ ...p, ...texts, bw: false }, o)
     $('#sheets').innerHTML = pages.map((v) => v.html).join('')
     const error = pages.some((v) => v.overflow)
@@ -257,7 +273,11 @@ function settings(p, type, save) {
   preview()
   $('[data-do=getfile]').onclick = (e) =>
     busy(e.currentTarget, async () => {
-      if (p.title !== texts.title || p.instruction !== texts.instruction)
+      if (
+        p.title !== texts.title ||
+        p.instruction !== texts.instruction ||
+        p.land !== texts.land
+      )
         save(texts)
       if (printing) {
         close()

@@ -34,7 +34,10 @@ import { play, viewport, zoomButtons } from './game.js'
 import { upload } from './upload.js'
 import { exportMenu, share, projectFile } from './export.js'
 document.body.innerHTML = markup
-let p = defaults(),
+let p = {
+    ...defaults(),
+    land: !matchMedia('(max-width: 699px) and (orientation: portrait)').matches,
+  },
   past = [],
   future = [],
   section = 0,
@@ -74,6 +77,12 @@ const palette = (key, label, colors) =>
   `<label>${label}</label><div class="swatches">${list(colors, (c, i) => '<button style="background:' + c + '" data-do="color:' + key + ':' + c + '" aria-label="' + label + ' ' + (i + 1) + '" class="' + selected(c === p[key]) + '"></button>')}<input aria-label="Свой цвет" type="color" data-key="${key}" value="${p[key]}"></div>`
 const uploadBtn = (key, s) =>
   btn('upload:' + key, s, 'Upload', 'drop', 'data-drop="' + key + '"')
+function orientation() {
+  return `<div class="orientation" role="group" aria-label="Ориентация листа А4">
+    <b>А4</b>
+    ${['Горизонтально', 'Вертикально'].map((label, i) => `<button type="button" data-do="orient:${1 - i}" title="${label}" aria-pressed="${Boolean(p.land ?? true) === !i}"><i aria-hidden="true"></i>${label}</button>`).join('')}
+  </div>`
+}
 function head() {
   const hide =
     config.hideHeader ||
@@ -95,7 +104,7 @@ function geometryPanel() {
   const numeric = (key, label) =>
     `<label>${label}<input type="number" data-key="${key}" value="${p[key]}" min="4" max="30"></label>`
   return `<label>Форма</label><div class="shapes">${list(shapes, (s, i) => `<button data-do="shape:${i}" class="${selected(i === p.shape)}" title="${s}" aria-pressed="${p.shape === i}">${mini(i)}<span>${['Квадрат', 'Прямоуг.', ...shapes.slice(2)][i]}</span></button>`)}</div>
- ${rect ? btn('rotate', 'Сменить ориентацию', 'RefreshCw') : ''}
+ ${rect ? btn('rotate', 'Повернуть сетку', 'RefreshCw') : ''}
  ${choice('level', 'Сложность', levels)}
  ${rect ? '<div class="pair">' + numeric('w', 'Ширина') + numeric('h', 'Высота') + '</div>' : range('w', 'Размер', minSize[p.shape], 30, ' × ' + p.h)}
  ${polar ? toggle('center', 'Цель в центре') : ''}
@@ -233,6 +242,7 @@ function panel() {
         btn('apply', 'Готово', '', 'primary') +
         '</div>'
       : '') +
+    orientation() +
     list(
       sections,
       (s, i) =>
@@ -244,13 +254,16 @@ function panel() {
 function preview() {
   if (!editing) return
   document.body.classList.toggle('still', p.still)
-  const area = $('.area'),
-    small = area.clientWidth < 650 && area.clientHeight > area.clientWidth
-  const sheet = render(p, {
-    solution,
-    select,
-    ...(small ? { W: 760, H: 850 } : {}),
-  })
+  const area = $('.area')
+  const sheet = render(p, { solution, select })
+  document
+    .querySelectorAll('.orientation button')
+    .forEach((el) =>
+      el.setAttribute(
+        'aria-pressed',
+        el.dataset.do === 'orient:' + Number(p.land ?? true),
+      ),
+    )
   const old = [...document.querySelectorAll('.paper .marker')]
   $('.paper').innerHTML = sheet.html
   if (!reduced(p))
@@ -527,6 +540,8 @@ async function action(cmd) {
     preview()
     saveLater()
   }
+  if (a === 'orient' && (p.land ?? true) !== !!i)
+    change({ land: !!i }, false, false)
   if (a === 'section') {
     if (select) {
       select = ''
@@ -918,7 +933,7 @@ async function init() {
         '',
         true,
       )
-      $('[data-do=resume]').onclick = () => replace(draft.p)
+      $('[data-do=resume]').onclick = () => replace({ land: true, ...draft.p })
       $('[data-do=fresh]').onclick = () => {
         active = true
         close()

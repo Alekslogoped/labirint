@@ -319,7 +319,7 @@ function picture(i) {
     ),
   }[i]
 }
-for (const a of art)
+for (const a of art.filter((entry) => entry.file.endsWith('.svg')))
   for (bw of [false, true])
     write(
       bw ? a.outline : a.file,

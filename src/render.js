@@ -76,16 +76,40 @@ export function pathPoints(m, ids) {
   })
   return points
 }
+// Use a single coordinate space for the editor, A4 preview and exports.
+export function paperSize(land) {
+  const W = 1200
+  return { W, H: Math.round(W * (land ? 210 / 297 : 297 / 210)) }
+}
+export function pageBrand(W, H, bw, playing = false) {
+  const inset = playing ? 18 : Math.ceil(W / (H > W ? 21 : 29.7)) + 4
+  const height = playing ? (W < 900 ? 79 : 96) : 110
+  const width = Math.round(height * 0.87)
+  const label = esc(config.brand || 'ЛогоЛенд')
+  const graphic = config.logo
+    ? `<image class="brand-mark" x="${inset}" y="${inset}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" href="${esc(config.logo)}" ${bw ? 'style="filter:grayscale(1)"' : ''}/>`
+    : `<text x="${inset}" y="${inset + height / 2}" font-weight="900" font-size="16">${label}</text>`
+  return {
+    inset,
+    height,
+    width,
+    html: `<g role="img" aria-label="${label}"><rect x="${inset - 7}" y="${inset - 7}" width="${width + 14}" height="${height + 14}" rx="16" fill="white"/>${graphic}</g>`,
+  }
+}
 export function render(p, o = {}) {
   const m = o.model || inspect(p),
-    print = !!o.print,
+    print = !o.game,
     bw = p.bw || o.style === 2,
     blank = bw || o.style === 1
-  const W = o.W || 1200,
-    H = o.H || 760,
+  const { W, H } = print
+    ? paperSize(o.land ?? p.land ?? true)
+    : { W: o.W || 1200, H: o.H || 760 }
+  const screenGame = !print,
     mobile = W < 900,
     portrait = H > W * 1.25
-  const padding = print ? Math.ceil(W / (portrait ? 21 : 29.7)) + 4 : 20
+  const logo = pageBrand(W, H, bw, screenGame)
+  const padding = logo.inset
+  const textInset = padding + logo.width + 23
   const color = bw ? '#000000' : '#22344a',
     wallColor = bw ? '#000000' : p.wall
   const text = (x, y, v, size, weight = 700, c = color, anchor = 'middle') =>
@@ -97,8 +121,7 @@ export function render(p, o = {}) {
     under = '',
     route = '',
     top = '',
-    overlay = '',
-    footer = ''
+    overlay = ''
   if (!blank) {
     const opacity = (p.intensity / 100) * (1 - p.light / 100)
     if (p.bg >= 0)
@@ -126,7 +149,7 @@ export function render(p, o = {}) {
   if (print && (o.name || o.date)) {
     if (o.name)
       head += text(
-        padding,
+        textInset,
         y + 24,
         'Имя _____________________',
         24,
@@ -136,7 +159,7 @@ export function render(p, o = {}) {
       )
     if (o.date)
       head += text(
-        W - padding,
+        W - textInset,
         y + 24,
         'Дата ______________',
         24,
@@ -147,29 +170,30 @@ export function render(p, o = {}) {
     y += 60
   }
   const write = (v, size, weight) => {
-    let rows = lines(v, W - 2 * padding - 28, size, weight)
+    let rows = lines(v, W - 2 * textInset, size, weight)
     if (rows.length > 1 && size > 30) {
       size -= 6
-      rows = lines(v, W - 2 * padding - 28, size, weight)
+      rows = lines(v, W - 2 * textInset, size, weight)
     }
     rows.forEach((row) => {
       head += text(W / 2, y + size, row, size, weight)
       y += size * 1.22
     })
   }
-  if (print && o.solution) write('Решение', 30, 900)
+  if (o.answer && o.solution) write('Решение', 30, 900)
   else if (print && o.answer) y += 36.6
-  const compact = !print && (p.title.length > 60 || p.instruction.length > 135)
+  const compact =
+    (!o.print || !print) && (p.title.length > 60 || p.instruction.length > 135)
   write(p.title, compact ? (mobile ? 30 : 36) : mobile ? 43 : 46, 900)
   y += 6
   write(p.instruction, compact ? (mobile ? 22 : 24) : mobile ? 30 : 27, 650)
-  y += print ? 40 : mobile ? 44 : 36
-  const bottom = H - (print ? padding + 58 : mobile ? 52 : 58)
+  y = Math.max(y, padding + logo.height) + (print ? 30 : 24)
+  const bottom = H - (print ? padding + 22 : mobile ? 52 : 58)
   const sidePort = [m.a, m.b].some((t) => !t.center && Math.abs(t.dir[0]) > 0.7)
   const north = [m.a, m.b].some((t) => !t.center && t.dir[1] < -0.7),
     south = [m.a, m.b].some((t) => !t.center && t.dir[1] > 0.7)
   const room = bottom - y
-  const margin = Math.min(mobile ? 124 : print ? 170 : 212, room * 0.32),
+  const margin = Math.min(mobile ? 124 : portrait ? 190 : 239, room * 0.42),
     v = Math.min(room * 0.19, 144)
   const scale = Math.max(
     1,
@@ -396,18 +420,15 @@ export function render(p, o = {}) {
         `stroke="white" stroke-width="2" tabindex="0" role="button" aria-label="Точка ${i + 1}" data-do="port:${i}"`,
       )
     })
-  if (print)
-    footer = config.logo
-      ? image(W / 2 - 68, H - padding - 38, 136, 38, config.logo)
-      : text(W / 2, H - padding, config.brand || 'ЛогоЛенд', 23, 850)
+
   const svg = (body) =>
     `<svg class="sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Nunito, sans-serif">${body}</svg>`
   const back = '<rect width="100%" height="100%" fill="white"/>' + bg + under
   return {
-    html: svg(back + head + route + barriers + top + footer + overlay),
+    html: svg(back + head + route + barriers + top + logo.html + overlay),
     base: svg(back),
-    front: svg(top),
-    vector: svg(head + route + barriers + footer),
+    front: svg(top + logo.html),
+    vector: svg(head + route + barriers),
     W,
     H,
     m,
