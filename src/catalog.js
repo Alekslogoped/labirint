@@ -42,6 +42,11 @@ export const scenes = [
   'Страна сладостей',
 ]
 export const groups = ['Лес', 'Друзья', 'Природа', 'Приключения']
+function imageFile(id, variant = '') {
+  if (id < 12) return 'hero-' + id + variant + '.png'
+  if (id < 24) return 'goal-' + (id - 12) + variant + '.png'
+  return id + variant + '.svg'
+}
 export const art = names.map((name, id) => ({
   name,
   id,
@@ -72,8 +77,8 @@ export const art = names.map((name, id) => ({
     'космос сатурн',
     'море',
   ][id],
-  file: id < 12 ? 'hero-' + id + '.png' : id + '.svg',
-  outline: id < 12 ? 'hero-' + id + '-line.png' : id + '-line.svg',
+  file: imageFile(id),
+  outline: imageFile(id, '-line'),
   anchor: [0.5, 0.5],
   pair: id < 12 ? id + 12 : null,
 }))

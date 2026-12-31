@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { art } from '../src/catalog.js'
 import { defaults, validate, encode, decode } from '../src/project.js'
-for (const hero of art.filter((entry) => entry.pair !== null)) {
-  for (const asset of [hero.file, hero.outline]) {
+const drawings = art.slice(0, 24)
+assert.equal(drawings.length, 24)
+for (const entry of drawings) {
+  for (const asset of [entry.file, entry.outline]) {
     const data = readFileSync('assets/' + asset)
     assert.equal(data.toString('ascii', 1, 4), 'PNG', asset)
     assert.equal(data[25], 6, 'Нужен PNG с альфа-каналом: ' + asset)
@@ -21,5 +23,5 @@ for (const land of [false, true]) {
 }
 await assert.rejects(() => validate({ ...legacy, land: 'true' }))
 console.log(
-  'Проверены 24 прозрачных PNG, ориентация А4 и импорт старого проекта',
+  'Проверены 48 PNG с альфа-каналом, ориентация А4 и импорт старого проекта',
 )

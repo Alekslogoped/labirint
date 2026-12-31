@@ -83,17 +83,21 @@ export function paperSize(land) {
 }
 export function pageBrand(W, H, bw, playing = false) {
   const inset = playing ? 18 : Math.ceil(W / (H > W ? 21 : 29.7)) + 4
-  const height = playing ? (W < 900 ? 79 : 96) : 110
+  const height = playing ? (W < 900 ? 67 : 82) : 94
   const width = Math.round(height * 0.87)
   const label = esc(config.brand || 'ЛогоЛенд')
+  // A faint edge follows the transparent silhouette and keeps the lettering legible.
+  const contrast = bw
+    ? 'grayscale(1)'
+    : 'drop-shadow(0 0 1.5px #fffffff0) drop-shadow(0 0 1px #fffffff0)'
   const graphic = config.logo
-    ? `<image class="brand-mark" x="${inset}" y="${inset}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" href="${esc(config.logo)}" ${bw ? 'style="filter:grayscale(1)"' : ''}/>`
+    ? `<image class="brand-mark" x="${inset}" y="${inset}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet" href="${esc(config.logo)}" style="filter:${contrast}"/>`
     : `<text x="${inset}" y="${inset + height / 2}" font-weight="900" font-size="16">${label}</text>`
   return {
     inset,
     height,
     width,
-    html: `<g role="img" aria-label="${label}"><rect x="${inset - 7}" y="${inset - 7}" width="${width + 14}" height="${height + 14}" rx="16" fill="white"/>${graphic}</g>`,
+    html: `<g role="img" aria-label="${label}">${graphic}</g>`,
   }
 }
 export function render(p, o = {}) {

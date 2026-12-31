@@ -52,8 +52,8 @@ const font = () => resource('fonts/nunito.woff')
 const safeJSON = (data) => JSON.stringify(data).replaceAll('<', '\\u003c')
 async function standalone(p) {
   const [css, script, face, license, icons] = await Promise.all([
-    fetch('styles.css?v=2').then((r) => r.text()),
-    fetch('child.js?v=2').then((r) => r.text()),
+    fetch('styles.css?v=3').then((r) => r.text()),
+    fetch('child.js?v=3').then((r) => r.text()),
     font(),
     fetch('fonts/OFL.txt').then((r) => r.text()),
     fetch('fonts/LUCIDE.txt').then((r) => r.text()),
