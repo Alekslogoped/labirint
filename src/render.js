@@ -262,7 +262,7 @@ export function render(p, o = {}) {
   const { at } = stops(p, m)
   for (const [id, { card, j, wrong }] of at) {
     const [x, y] = coord(id)
-    if (game?.done.has(j)) continue
+    if (game?.done.has(j) && (!wrong || p.cardPopup)) continue
     const symbol = wrong ? card.other : card.pic
     const label = wrong ? card.extra : card.text
     const size = scale * (symbol >= 29 ? 0.92 : 0.72)
@@ -426,7 +426,7 @@ export function render(p, o = {}) {
       )
     })
 
-  if (hasWords(p))
+  if (bw && hasWords(p))
     head += text(
       W - padding,
       H - padding + 2,

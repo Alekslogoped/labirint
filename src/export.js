@@ -53,8 +53,8 @@ const font = () => resource('fonts/nunito.woff')
 const safeJSON = (data) => JSON.stringify(data).replaceAll('<', '\\u003c')
 async function standalone(p) {
   const [css, script, face, license, icons] = await Promise.all([
-    fetch('styles.css?v=4').then((r) => r.text()),
-    fetch('child.js?v=4').then((r) => r.text()),
+    fetch('styles.css?v=5').then((r) => r.text()),
+    fetch('child.js?v=5').then((r) => r.text()),
     font(),
     fetch('fonts/OFL.txt').then((r) => r.text()),
     fetch('fonts/LUCIDE.txt').then((r) => r.text()),
@@ -71,7 +71,10 @@ async function standalone(p) {
   }
   for (const c of p.cards)
     for (const v of [c.pic, c.other])
-      if (typeof v === 'number' && v >= 0) names.add(art[v].file)
+      if (typeof v === 'number' && v >= 0) {
+        names.add(art[v].file)
+        if (p.bw) names.add(art[v].outline)
+      }
   await Promise.all(
     [...names].map(
       async (n) => (files[n] = builtins[n] || (await resource('assets/' + n))),
@@ -117,7 +120,9 @@ function taskPages(p, W, H, o) {
     const contents =
       text(logo.inset + logo.width + 32, logo.inset + 68, 'Задания', 38) +
       rows +
-      (hasWords(p) ? text(logo.inset, H - logo.inset, credit, 12) : '')
+      ((p.bw || o.style === 2) && hasWords(p)
+        ? text(logo.inset, H - logo.inset, credit, 12)
+        : '')
     pages.push({
       html: wrap(base + contents + logo.html),
       base: wrap(base),

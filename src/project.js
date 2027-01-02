@@ -47,6 +47,7 @@ export const defaults = () =>
       mode: 0,
       hints: true,
       still: false,
+      cardPopup: false,
     },
     51,
   )
@@ -75,6 +76,7 @@ export async function validate(p, link = false) {
   const base = defaults()
   // Проекты первой версии не содержали настройку листа.
   if (!Object.hasOwn(p, 'land')) p = { ...p, land: true }
+  if (!Object.hasOwn(p, 'cardPopup')) p = { ...p, cardPopup: false }
   if (!Object.hasOwn(p, 'speech')) p = { ...p, speech: null }
   if (p.speech !== null) {
     const s = p.speech

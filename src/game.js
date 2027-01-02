@@ -92,6 +92,10 @@ export function viewport(area, sheet) {
     update()
   }
 }
+function collectOnPass(p, card) {
+  const quiz = (p.task === 4 || p.task === 6) && card.answers.some(Boolean)
+  return !p.cardPopup && card.pic != null && card.pic !== -1 && !quiz
+}
 export function play(p, exit) {
   let m,
     game,
@@ -190,7 +194,7 @@ export function play(p, exit) {
       : ''
     modal(
       'Задание ' + (j + 1) + ' из ' + p.cards.length,
-      `<div class="center">${card.pic != null ? thumb(card.pic, 144) : ''}${label}${prompt}<div class="row">${answers.length ? answers.map(([v, i]) => btn(i ? 'retry' : 'done', v)).join('') : btn('done', 'Дальше', 'ArrowRight', 'primary')}</div></div>`,
+      `<div class="center">${card.pic != null && p.cardPopup ? thumb(card.pic, 144) : ''}${label}${prompt}<div class="row">${answers.length ? answers.map(([v, i]) => btn(i ? 'retry' : 'done', v)).join('') : btn('done', 'Дальше', 'ArrowRight', 'primary')}</div></div>`,
       'taskbox',
       true,
     )
@@ -209,7 +213,7 @@ export function play(p, exit) {
       return false
     }
     const t = tasks.at.get(id)
-    if (t?.wrong && !p.speech?.free && !game.done.has(t.j)) {
+    if (t?.wrong && !p.speech?.free && (!p.cardPopup || !game.done.has(t.j))) {
       drag = false
       say('Попробуй другую ветку')
       return false
@@ -217,9 +221,13 @@ export function play(p, exit) {
     game.hint = null
     if (game.track.at(-2) === id) game.track.pop()
     else game.track.push(id)
+    const pickup = t && !t.wrong && !game.done.has(t.j)
+    // Update the board once, without releasing the pointer or interrupting a drag.
+    const collect = pickup && collectOnPass(p, t.card)
+    if (collect) game.done.add(t.j)
     draw()
-    say('')
-    if (t && !t.wrong && !game.done.has(t.j)) {
+    say(collect && p.task === 3 ? t.card.text : '')
+    if (pickup && !collect) {
       showCard(t)
       return false
     }

@@ -65,11 +65,12 @@ export function speech(p, apply, mode) {
  <label><input id="plain" type="checkbox" ${p.speech?.plain ? 'checked' : ''}> Без стечения согласных</label>
  <small>Исключить из обеих групп</small>
  <div id="avoid">${sounds.map((s) => `<label><input type="checkbox" value="${s}" ${p.speech?.exclude.includes(s) ? 'checked' : ''}>${s}</label>`).join('')}</div>
+ <label><input type="checkbox" id="cardPopup" ${p.cardPopup ? 'checked' : ''}> Открывать картинки при сборе</label>
  <div class="speech-filters">
- <label>Задание на остановке<select id="prompt">${options(prompts, prompts[p.speech?.prompt || 0])}</select></label>
- <label>Переход дальше<select id="timer">${options(['По кнопке', 'Через 2 секунды', 'Через 3 секунды', 'Через 5 секунд'], ['По кнопке', 'Через 2 секунды', 'Через 3 секунды', 'Через 5 секунд'][p.speech?.timer || 0])}</select></label>
+ <label>Задание для ребёнка<select id="prompt">${options(prompts, prompts[p.speech?.prompt || 0])}</select></label>
+ <label id="timerRow">Переход дальше<select id="timer">${options(['По кнопке', 'Через 2 секунды', 'Через 3 секунды', 'Через 5 секунд'], ['По кнопке', 'Через 2 секунды', 'Через 3 секунды', 'Через 5 секунд'][p.speech?.timer || 0])}</select></label>
  </div>
- <label><input type="checkbox" id="labelWord" ${p.speech?.label ? 'checked' : ''}> Показывать слово под картинкой</label>
+ <label id="labelRow"><input type="checkbox" id="labelWord" ${p.speech?.label ? 'checked' : ''}> Показывать слово под картинкой</label>
  <label id="freeMode"><input type="checkbox" id="free" ${p.speech?.free ? 'checked' : ''}> Разрешить заходить в тупики</label>
  </details>
  <div class="speech-tools"><b id="summary" aria-live="polite"></b><button id="shuffle">${icon('Shuffle', 18)} Перемешать</button></div>
@@ -79,12 +80,18 @@ export function speech(p, apply, mode) {
  <button id="emptyGroup">Снять выбор в группе</button>
  <div class="word-grid" id="tiles"></div></details>
  ${mode === true ? '<button id="custom">Оставить свои карточки и настроить пары вручную</button>' : ''}
- <small class="credit">Картинки <a href="https://openmoji.org/" target="_blank" rel="noopener">OpenMoji</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></small>
+ <small class="credit">Смайлики <a href="assets/FLUENT-EMOJI.txt" target="_blank" rel="noopener">Microsoft Fluent Emoji · MIT</a> · Контуры <a href="https://openmoji.org/" target="_blank" rel="noopener">OpenMoji</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></small>
  <div class="speech-bottom"><small id="note"></small><button class="primary" id="make"></button></div>
  `,
     'speech',
   )
   const el = (id) => document.getElementById(id)
+  const popup = el('cardPopup')
+  const updatePopup = () => {
+    el('timerRow').hidden = el('labelRow').hidden = !popup.checked
+  }
+  popup.onchange = updatePopup
+  updatePopup()
   let dual = paired,
     side = 0,
     pools = [],
@@ -290,8 +297,10 @@ export function speech(p, apply, mode) {
       task: dual ? 2 : 1,
       cards,
       speech: settings,
+      cardPopup: popup.checked,
       instruction: dual
-        ? `Иди по картинкам со звуком [${sound()}]. Обходи картинки со звуком [${contrast()}].`
+        ? `Иди по картинкам со звуком [${sound()}]. Обходи картинки со звуком [${contrast()}].` +
+          (!popup.checked && settings.prompt ? ' ' + cue.split(' · ')[0] : '')
         : cue,
     })
   }

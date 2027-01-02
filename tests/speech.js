@@ -34,12 +34,10 @@ const targets = words.filter(
 const distract = words.filter(
   (w) => w.sounds.includes('С') && !w.sounds.includes('Ш'),
 )
-const cards = targets
-  .slice(0, 20)
-  .map((w, i) => ({
-    ...card(w.word, w.id, distract[i].word),
-    other: distract[i].id,
-  }))
+const cards = targets.slice(0, 20).map((w, i) => ({
+  ...card(w.word, w.id, distract[i].word),
+  other: distract[i].id,
+}))
 const project = { ...base, speech, task: 2, cards }
 await assert.rejects(() =>
   validate({ ...project, speech: { ...speech, sound: '?!' } }),
@@ -92,3 +90,13 @@ assert.deepEqual(
   [adjusted.start, adjusted.end, adjusted.w, adjusted.h],
   [base.start, base.end, base.w, base.h],
 )
+
+// Links and projects created before instant collection should start without interruptions.
+const old = { ...project }
+delete old.cardPopup
+assert.equal((await decode(encode(old))).cardPopup, false)
+assert.equal(
+  (await decode(encode({ ...project, cardPopup: true }))).cardPopup,
+  true,
+)
+await assert.rejects(() => validate({ ...project, cardPopup: 1 }))
