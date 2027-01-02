@@ -227,6 +227,49 @@ export function inspect(p, g = geometry(p)) {
   const path = solve(adj, a.id, b.id)
   return { ...g, a, b, adj, path }
 }
+export const isChoice = (p) => p.task === 2 || p.task === 5
+export function slotsFor(p, m) {
+  const slots = []
+  for (let i = 0; i < m.path.length - 2; i++) {
+    const id = m.path[i]
+    const wrong = m.adj[id].filter(
+      (v) => v !== m.path[i - 1] && v !== m.path[i + 1],
+    )
+    if (!isChoice(p) || (p.speech ? wrong.length === 1 : wrong.length))
+      slots.push([m.path[i + 1], wrong])
+  }
+  return slots
+}
+// Respect manual ports. Only grow an automatic grid if reseeding does not suffice.
+export function fitCards(p) {
+  const n = p.task ? p.cards.length : 0
+  if (!n) return p
+  const capacity = (q) => slotsFor(q, inspect(q)).length
+  if (capacity(p) >= n) return p
+  let best = p,
+    available = capacity(p)
+  const fixed = p.fixedStart != null || p.fixedEnd != null
+  for (let step = 0; step < 17; step++) {
+    const extra = step < 3 ? 0 : Math.ceil((step - 2) ** 1.42)
+    if (fixed && extra) break
+    const [w, h] = dimensions(
+      p.shape,
+      Math.min(30, p.w + extra),
+      Math.min(30, p.h + extra),
+    )
+    const attempt = generate(
+      { ...p, w, h, level: extra ? 5 : p.level },
+      (p.seed + 2654435761 * (step + 1)) >>> 0,
+    )
+    const k = capacity(attempt)
+    if (k >= n) return attempt
+    if (k > available) {
+      best = attempt
+      available = k
+    }
+  }
+  return fixed ? best : p
+}
 export function generate(p, seed = Math.floor(Math.random() * 4294967296)) {
   const g = geometry(p),
     { nodes, ports, w, h } = g,
@@ -255,7 +298,8 @@ export function generate(p, seed = Math.floor(Math.random() * 4294967296)) {
       edges = []
     while (active.length) {
       const index =
-        rand() < [1, 0.76, 0.08][p.branch]
+        rand() <
+        [1, 0.76, 0.08][isChoice(p) && p.cards?.length && k >= 5 ? 1 : p.branch]
           ? active.length - 1
           : Math.floor(rand() * active.length)
       const id = active[index],
@@ -279,7 +323,12 @@ export function generate(p, seed = Math.floor(Math.random() * 4294967296)) {
       .slice(0, -1)
       .filter((j, i) => adj[j].length > 2 || (!i && adj[j].length > 1)).length
     const leaves = adj.filter((a) => a.length === 1).length
+    const missing =
+      p.task && p.cards?.length
+        ? Math.max(0, p.cards.length - slotsFor(p, { path, adj }).length)
+        : 0
     const dif =
+      missing * 10000 +
       Math.abs(path.length - target) +
       Math.abs(leaves - n * [0.1, 0.21, 0.32][p.branch]) * 0.18 +
       Math.max(0, Math.min(5, target / 3) - forks) * 2 +

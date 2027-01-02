@@ -1,4 +1,8 @@
+import { unzlibSync, strFromU8 } from 'fflate'
+import { speech } from './speech.js'
+import { files } from './shared.js'
 import {
+  fitCards,
   shapes,
   levels,
   sizes,
@@ -33,6 +37,13 @@ import { mini, render } from './render.js'
 import { play, viewport, zoomButtons } from './game.js'
 import { upload } from './upload.js'
 import { exportMenu, share, projectFile } from './export.js'
+const dictionary = JSON.parse(
+  strFromU8(
+    unzlibSync(Uint8Array.from(atob(SPEECH_ASSETS), (c) => c.charCodeAt(0))),
+  ),
+)
+for (const [file, svg] of Object.entries(dictionary))
+  files[file] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 document.body.innerHTML = markup
 let p = {
     ...defaults(),
@@ -198,6 +209,7 @@ function content() {
   if (section === 4)
     return (
       choice('task', 'Вариант занятия', modes) +
+      btn('speech', 'Подобрать картинки', 'ListChecks', 'primary') +
       btn('example', 'Пример со звуком Ш', 'Star', 'gold') +
       (p.task
         ? field('instruction', 'Инструкция', 250) +
@@ -243,6 +255,7 @@ function panel() {
         '</div>'
       : '') +
     orientation() +
+    btn('speech', 'Логопедическая копилка', 'ListChecks', 'speech-open') +
     list(
       sections,
       (s, i) =>
@@ -305,6 +318,18 @@ function saveLater() {
 }
 function update(next, repaint = true) {
   if (next === p) return
+  if (
+    next.cards !== p.cards ||
+    next.task !== p.task ||
+    next.edges !== p.edges ||
+    next.start !== p.start
+  ) {
+    const before = next
+    next = fitCards(next)
+    if (before.w !== next.w || before.h !== next.h)
+      toast('Для всех карточек подобрана сетка ' + next.w + ' × ' + next.h)
+    else if (next !== before) toast('Маршрут изменён, чтобы вместить карточки')
+  }
   past.push(p)
   if (past.length > 55) past.shift()
   future = []
@@ -439,7 +464,7 @@ function setImage(key, v) {
       'Проведи парусник к маяку',
       'Помоги герою добраться до цели',
     ]
-    if (titles.includes(p.title) && !p.task)
+    if (titles.includes(p.title))
       vals.title =
         typeof hero === 'number' && hero >= 0 && hero < 12 && goal === hero + 12
           ? titles[hero]
@@ -515,9 +540,16 @@ function replace(doc) {
 }
 const uid = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+function applySpeech(data) {
+  select = ''
+  section = 4
+  change(data)
+  $('.group.open')?.scrollIntoView({ block: 'nearest' })
+}
 async function action(cmd) {
   const [a, b, d] = cmd.split(':'),
     i = Number(b)
+  if (a === 'speech') speech(p, applySpeech)
   if (a === 'close') close()
   if (a === 'confirm') {
     close()
@@ -638,6 +670,7 @@ async function action(cmd) {
       manual: false,
       title: 'Помоги мышке найти сыр',
       instruction: 'Назови картинки со звуком Ш',
+      speech: null,
       cards: names.slice(24).map((s, i) => card(s.toLowerCase(), i + 24)),
     })
   if (a === 'card') {
@@ -771,7 +804,7 @@ async function action(cmd) {
   if (a === 'help')
     modal(
       'Как пользоваться',
-      '<ol><li>Выберите форму и сложность. «Другой лабиринт» изменит дорожки, а стрелка отмены вернёт предыдущий вариант.</li><li>Подберите героя, цель и фон. Название и инструкцию можно изменить в оформлении.</li><li>Для занятия со словами откройте «Задания». Включите решение для проверки порядка.</li><li>Нажмите «Играть». Начните у входа и ведите пальцем или используйте стрелки. Возвращайтесь по уже пройденной линии.</li><li>Скачайте лист, сохраните проект для редактирования или поделитесь готовой игрой.</li></ol>' +
+      '<ol><li>Выберите форму и сложность. «Другой лабиринт» изменит дорожки, а стрелка отмены вернёт предыдущий вариант.</li><li>Подберите героя, цель и фон. Название и инструкцию можно изменить в оформлении.</li><li>Откройте «Логопедическую копилку», выберите звук и позицию. Для двух звуков нажмите «Различи звуки». Звёздочка закрепляет слово при перемешивании. Свои картинки и слова можно добавить в «Заданиях». Включите решение для проверки порядка.</li><li>Нажмите «Играть». Начните у входа и ведите пальцем или используйте стрелки. Возвращайтесь по уже пройденной линии.</li><li>Скачайте лист, сохраните проект для редактирования или поделитесь готовой игрой.</li></ol>' +
         btn('close', 'Понятно', 'Check', 'primary'),
     )
 }
@@ -882,8 +915,54 @@ document.addEventListener('change', (e) => {
     } else go()
     return
   }
-  if (k === 'task' && v === 4 && p.cards.length === 0) {
-    change({ task: v, cards: [card('2 + 3', null, '', ['5', '4', '6'])] })
+  if (k === 'task') {
+    if (v === 2) {
+      panel()
+      speech(p, applySpeech, true)
+      return
+    }
+    const instructions = [
+      'Проведи дорожку от входа до выхода',
+      'Назови картинки по пути',
+      'Выбери правильные картинки',
+      'Прочитай слова по пути',
+      'Реши примеры по пути',
+      'Найди картинки по теме',
+      'Выполни задания по пути',
+    ]
+    const instruction = instructions[v]
+    const values = { task: v, speech: null, instruction }
+    const automatic = [
+      defaults().instruction,
+      'Проведи дорожку от входа до выхода',
+      'Назови картинки со звуком Ш',
+      ...instructions,
+    ]
+    if (!p.speech && !automatic.includes(p.instruction)) {
+      panel()
+      pending = () => {
+        close()
+        change(values)
+      }
+      modal(
+        'Изменить инструкцию?',
+        '<p>' +
+          esc(instruction) +
+          '</p>' +
+          btn('confirm', 'Использовать предложенную', '', 'primary') +
+          '<button id="preserve">Оставить свою</button>',
+      )
+      $('#preserve').onclick = () => {
+        close()
+        change({ ...values, instruction: p.instruction })
+      }
+      if (v === 4 && !p.cards.length)
+        values.cards = [card('2 + 3', null, '', ['5', '4', '6'])]
+      return
+    }
+    if (v === 4 && !p.cards.length)
+      values.cards = [card('2 + 3', null, '', ['5', '4', '6'])]
+    change(values)
     return
   }
   if (k === 'wall') {

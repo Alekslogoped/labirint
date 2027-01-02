@@ -1344,3 +1344,263 @@ dialog.export {
     font-size: 14px;
   }
 }
+
+/* Логопедическая копилка */
+.speech-open {
+  width: 100%;
+  flex: none;
+  min-height: 48px;
+  background: var(--mint);
+  color: var(--teal);
+  border-color: #b2dacf;
+}
+dialog.speech {
+  width: 780px;
+}
+.speech [hidden] {
+  display: none !important;
+}
+.speech section {
+  padding-bottom: 0;
+  gap: 14px;
+}
+.speech-tabs,
+.speech-filters,
+.speech-tools,
+.speech-bottom,
+.word-chip,
+#avoid {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.speech-tabs {
+  padding: 4px;
+  border-radius: 16px;
+  background: #f0f4f4;
+}
+.speech-tabs button {
+  flex: 1;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  min-height: 40px;
+  font-size: 15px;
+  padding: 6px;
+}
+.speech-tabs button[aria-pressed='true'] {
+  background: var(--teal);
+  color: white;
+}
+.speech-filters {
+  align-items: end;
+}
+.speech-filters label {
+  flex: 1;
+  min-width: 0;
+}
+.speech-filters label:has(#position) {
+  flex: 1.35;
+}
+.speech-filters select {
+  padding: 10px 8px;
+}
+.speech details {
+  background: #f5f8f8;
+  border-radius: 14px;
+  padding: 11px 14px;
+}
+.speech summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-size: 15px;
+  font-weight: 850;
+}
+.speech details[open] > * + * {
+  margin-top: 12px;
+}
+#avoid {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+#avoid label {
+  border-radius: 12px;
+  background: white;
+  padding: 7px 9px;
+  border: 1px solid var(--edge);
+}
+#avoid label:has(input:checked) {
+  background: #ffe2d9;
+}
+.speech input {
+  accent-color: var(--teal);
+  vertical-align: middle;
+}
+.speech-tools,
+.speech-bottom {
+  justify-content: space-between;
+}
+.speech-tools b {
+  font-size: 17px;
+}
+.speech-tools button {
+  min-height: 36px;
+  font-size: 14px;
+  padding: 6px 10px;
+}
+.word-list,
+.word-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.word-list.paired {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.word-chip,
+.empty {
+  border: 1px solid #dfe6e4;
+  border-radius: 16px;
+  gap: 1px;
+  padding: 3px 7px 3px 3px;
+  background: white;
+}
+.paired .word-chip:nth-child(odd) {
+  background: #effbf6;
+  border-color: #cae8df;
+}
+.paired .word-chip:nth-child(even) {
+  background: #fff8eb;
+  border-color: #f4e1c3;
+}
+.word-chip strong {
+  flex: auto;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+.word-chip button {
+  min-height: 32px;
+  height: 32px;
+  width: 31px;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  color: #647982;
+  background: transparent;
+}
+.word-chip button[aria-pressed='true'] svg {
+  fill: #ffc350;
+  stroke: #ad6610;
+}
+.word-grid {
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+}
+.word-grid button {
+  position: relative;
+  flex-direction: column;
+  gap: 0;
+  padding: 6px 3px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.word-grid button[aria-pressed='true'] {
+  background: var(--mint);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.word-grid button[aria-pressed='true']::after {
+  position: absolute;
+  right: 7px;
+  top: 4px;
+  content: '✓';
+  font-weight: 900;
+}
+.speech-bottom {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 12px 0 16px;
+  border-top: 1px solid #e1e9e6;
+}
+.speech-bottom button {
+  flex: none;
+}
+.speech .credit,
+.speech a {
+  color: #637780;
+  font-size: 12px;
+}
+.no-words {
+  grid-column: 1/-1;
+  background: #fff6dd;
+  padding: 18px;
+  border-radius: 12px;
+}
+.speech .empty {
+  display: grid;
+  place-items: center;
+  color: #825407;
+  font-size: 13px;
+}
+.taskbox .center p {
+  font-size: 21px;
+  margin: 4px auto 16px;
+}
+@media (max-width: 720px) {
+  .speech-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .word-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .speech section {
+    padding: 8px 12px 0;
+    gap: 10px;
+  }
+  .speech header {
+    padding: 8px 12px;
+  }
+  .speech h2 {
+    font-size: 19px;
+  }
+  .speech-tools b {
+    font-size: 14px;
+  }
+  .speech-tools button {
+    font-size: 13px;
+    padding: 4px;
+    gap: 3px;
+  }
+  .speech-bottom {
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px 0 10px;
+    text-align: center;
+  }
+  .speech-bottom button {
+    width: 100%;
+  }
+  .speech-bottom small {
+    font-size: 12px;
+  }
+  .word-chip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    padding: 3px;
+  }
+  .word-chip img,
+  .word-chip strong {
+    grid-column: span 2;
+  }
+  .word-chip button {
+    width: 100%;
+    min-height: 35px;
+  }
+  .speech label,
+  .speech summary {
+    font-size: 14px;
+  }
+}

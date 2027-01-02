@@ -1,3 +1,5 @@
+import { isChoice, slotsFor } from './maze.js'
+export { isChoice }
 import { art } from './catalog.js'
 import {
   Shuffle,
@@ -182,19 +184,11 @@ export const modes = [
   'Своё задание',
 ]
 export const rules = ['Проведи дорожку', 'Проведи героя']
-export const isChoice = (p) => p.task === 2 || p.task === 5
 export function stops(p, m) {
-  let slots = [],
-    at = new Map()
+  const at = new Map(),
+    slots = p.task ? slotsFor(p, m) : []
   if (p.task) {
     const branch = isChoice(p)
-    m.path.slice(0, -1).forEach((id, k) => {
-      const wrong = m.adj[id].filter(
-        (v) => v !== m.path[k - 1] && v !== m.path[k + 1],
-      )
-      if (k < m.path.length - 2 && (!branch || wrong.length))
-        slots.push([m.path[k + 1], wrong])
-    })
     p.cards.forEach((card, j) => {
       if (j >= slots.length) return
       const [id, wrong] =

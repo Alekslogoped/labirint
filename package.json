@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.js",
-    "test": "node tests/illustrations.js && node tests/check.js"
+    "test": "node tests/illustrations.js && node tests/speech.js && node tests/check.js"
   },
   "dependencies": {
     "esbuild": "^0.28.2",
@@ -12,5 +12,8 @@
     "jspdf": "^4.2.1",
     "lucide": "^1.98.0",
     "prettier": "^3.10.3"
+  },
+  "devDependencies": {
+    "openmoji": "17.0.0"
   }
 }

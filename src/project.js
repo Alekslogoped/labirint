@@ -1,4 +1,5 @@
 import { inspect, generate, dimensions } from './maze.js'
+import { sounds, prompts } from './words.js'
 import { art } from './catalog.js'
 import { strToU8, strFromU8, zlibSync, unzlibSync } from 'fflate'
 export const card = (
@@ -41,6 +42,7 @@ export const defaults = () =>
       round: true,
       thick: 8,
       task: 0,
+      speech: null,
       cards: [],
       mode: 0,
       hints: true,
@@ -73,6 +75,26 @@ export async function validate(p, link = false) {
   const base = defaults()
   // Проекты первой версии не содержали настройку листа.
   if (!Object.hasOwn(p, 'land')) p = { ...p, land: true }
+  if (!Object.hasOwn(p, 'speech')) p = { ...p, speech: null }
+  if (p.speech !== null) {
+    const s = p.speech
+    if (
+      !s ||
+      (s.other != null && !sounds.includes(s.other)) ||
+      (s.plain !== undefined && typeof s.plain !== 'boolean') ||
+      ![1, 2].includes(p.task) ||
+      !sounds.includes(s.sound) ||
+      !int(s.position, 0, 3) ||
+      !int(s.prompt, 0, prompts.length - 1) ||
+      !int(s.timer, 0, 3) ||
+      typeof s.free !== 'boolean' ||
+      typeof s.label !== 'boolean' ||
+      !Array.isArray(s.exclude) ||
+      s.exclude.length > sounds.length ||
+      !s.exclude.every((t) => sounds.includes(t))
+    )
+      fail()
+  }
   for (const k of Object.keys(p)) if (!Object.hasOwn(base, k)) fail()
   for (const [key, v] of Object.entries(base))
     if (

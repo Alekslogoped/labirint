@@ -1,3 +1,4 @@
+import { credit, hasWords } from './catalog.js'
 import { inspect, geometry, generate, dimensions } from './maze.js'
 import { esc, pic, url, config, stops, isChoice } from './shared.js'
 const pt = (...arr) => arr.map((n) => +n.toFixed(3)).join(' ')
@@ -264,7 +265,7 @@ export function render(p, o = {}) {
     if (game?.done.has(j)) continue
     const symbol = wrong ? card.other : card.pic
     const label = wrong ? card.extra : card.text
-    const size = scale * 0.72
+    const size = scale * (symbol >= 29 ? 0.92 : 0.72)
     if (symbol != null && symbol !== -1 && (!o.numbers || isChoice(p)))
       top += image(
         x - size / 2,
@@ -425,6 +426,16 @@ export function render(p, o = {}) {
       )
     })
 
+  if (hasWords(p))
+    head += text(
+      W - padding,
+      H - padding + 2,
+      credit,
+      11,
+      700,
+      '#475569',
+      'end',
+    )
   const svg = (body) =>
     `<svg class="sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Nunito, sans-serif">${body}</svg>`
   const back = '<rect width="100%" height="100%" fill="white"/>' + bg + under

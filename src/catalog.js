@@ -82,3 +82,20 @@ export const art = names.map((name, id) => ({
   anchor: [0.5, 0.5],
   pair: id < 12 ? id + 12 : null,
 }))
+
+import { words } from './words.js'
+export const credit =
+  'OpenMoji.org · CC BY-SA 4.0 · creativecommons.org/licenses/by-sa/4.0/'
+export const hasWords = (p) =>
+  p.task && p.cards.some((c) => c.pic >= 29 || c.other >= 29)
+for (const { id, word, sounds } of words)
+  art.push({
+    id,
+    name: word,
+    category: 'Задания',
+    tags: sounds.join(' '),
+    file: 'word-' + id + '.svg',
+    outline: 'word-' + id + '-line.svg',
+    anchor: [0.5, 0.5],
+    pair: null,
+  })

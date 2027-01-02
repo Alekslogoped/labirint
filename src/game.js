@@ -1,4 +1,5 @@
-import { inspect, generate, solve, directions } from './maze.js'
+import { prompts } from './words.js'
+import { inspect, generate, fitCards, solve, directions } from './maze.js'
 import { render } from './render.js'
 import {
   $,
@@ -102,6 +103,7 @@ export function play(p, exit) {
     pointers = new Set(),
     locked = false
   const root = $('main')
+  $('#toast').hidden = true
   root.className = 'game'
   root.innerHTML = `<nav>${exit ? btn('exit', 'В редактор', 'ArrowLeft') : ''}${btn('reset', 'Сначала', 'RotateCcw')}${btn('back', 'Шаг назад', 'Undo2')}${p.hints ? btn('hint', 'Подсказка', 'Lightbulb', 'hint') : ''}${btn('full', 'Во весь экран', 'Maximize', 'only')}</nav><div class="area"><div class="paper"></div></div><footer>${zoomButtons()}<div class="status" role="status"></div><div class="arrows">${[2, 3, 1, 0].map((i) => btn('move:' + i, ['Вправо', 'Вниз', 'Влево', 'Вверх'][i], ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'][i], 'only')).join('')}</div></footer>`
   const area = $('.area'),
@@ -164,7 +166,7 @@ export function play(p, exit) {
       reduced(p) ? 0 : 600,
     )
   }
-  let current
+  let current, autoTimer
   function showCard({ j, card }) {
     current = j
     drag = false
@@ -172,12 +174,31 @@ export function play(p, exit) {
       .filter(Boolean)
       .map((s, i) => [s, i])
       .sort(() => Math.random() - 0.5)
+    const options = p.speech
+    const label =
+      !options || options.label || card.pic == null
+        ? '<h2>' + esc(card.text) + '</h2>'
+        : ''
+    const prompt = options
+      ? '<p>' +
+        esc(
+          options.prompt === 6
+            ? 'Где слышишь звук [' + options.sound + ']?'
+            : prompts[options.prompt],
+        ) +
+        '</p>'
+      : ''
     modal(
-      'Задание ' + (j + 1),
-      `<div class="center">${card.pic != null ? thumb(card.pic, 144) : ''}<h2>${esc(card.text)}</h2><div class="row">${answers.length ? answers.map(([v, i]) => btn(i ? 'retry' : 'done', v)).join('') : btn('done', 'Дальше', 'ArrowRight', 'primary')}</div></div>`,
+      'Задание ' + (j + 1) + ' из ' + p.cards.length,
+      `<div class="center">${card.pic != null ? thumb(card.pic, 144) : ''}${label}${prompt}<div class="row">${answers.length ? answers.map(([v, i]) => btn(i ? 'retry' : 'done', v)).join('') : btn('done', 'Дальше', 'ArrowRight', 'primary')}</div></div>`,
       'taskbox',
       true,
     )
+    if (options?.timer)
+      autoTimer = setTimeout(
+        () => $('dialog [data-do=done]')?.click(),
+        [0, 2000, 3000, 5000][options.timer],
+      )
   }
   function step(id) {
     const last = game.track.at(-1)
@@ -188,7 +209,7 @@ export function play(p, exit) {
       return false
     }
     const t = tasks.at.get(id)
-    if (t?.wrong && !game.done.has(t.j)) {
+    if (t?.wrong && !p.speech?.free && !game.done.has(t.j)) {
       drag = false
       say('Попробуй другую ветку')
       return false
@@ -198,7 +219,7 @@ export function play(p, exit) {
     else game.track.push(id)
     draw()
     say('')
-    if (t && !game.done.has(t.j)) {
+    if (t && !t.wrong && !game.done.has(t.j)) {
       showCard(t)
       return false
     }
@@ -335,11 +356,7 @@ export function play(p, exit) {
       return
     }
     if (act === 'new') {
-      let next
-      for (let i = 0; i < 25; i++) {
-        next = generate(p)
-        if (!shortage(next, inspect(next))) break
-      }
+      const next = fitCards(generate(p))
       if (shortage(next, inspect(next))) {
         toast('Не хватает места для заданий. Попробуйте ещё раз.')
         return
@@ -352,6 +369,7 @@ export function play(p, exit) {
     }
     if (act === 'retry') toast('Попробуй ещё раз')
     if (act === 'done') {
+      clearTimeout(autoTimer)
       close()
       game.done.add(current)
       draw()
